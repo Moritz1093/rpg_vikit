@@ -62,7 +62,7 @@ void testAccuracy(vk::AbstractCamera* cam)
 int main(int argc, char **argv)
 {
   vk::AbstractCamera* cam_pinhole = 
-    new vk::PinholeCamera(640, 480, 
+    new vk::PinholeCamera(640, 480, 1.0,
                           323.725240539365, 323.53310403533,
                           336.407165453746, 235.018271952295,
                           -0.258617082313663, 0.0623042373522829, 0.000445967802619555, -0.000269839440982019);

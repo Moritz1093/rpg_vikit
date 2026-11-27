@@ -1,52 +1,27 @@
-SET(PROJECT_NAME vikit_ros)
-PROJECT(${PROJECT_NAME})
-CMAKE_MINIMUM_REQUIRED (VERSION 2.8.3)
-SET(CMAKE_BUILD_TYPE Release) # Release, RelWithDebInfo
-SET(CMAKE_VERBOSE_MAKEFILE OFF)
+cmake_minimum_required(VERSION 3.8)
+project(vikit_ros)
 
-# Set build flags
-SET(CMAKE_CXX_FLAGS "-Wall -D_LINUX -D_REENTRANT -march=native -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unknown-pragmas")
-SET(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS} -O0 -g")
-IF(CMAKE_COMPILER_IS_GNUCC)
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x")
-ELSE()
-  SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
-ENDIF()
+# ROS2: header-only package with the parameter helper and the camera loader.
+# output_helper (tf1/visualization markers) is not used by FAST-LIVO2 and is
+# not built or installed.
 
-# Add catkin and required ROS packages
-FIND_PACKAGE(catkin REQUIRED COMPONENTS roscpp vikit_common visualization_msgs tf cmake_modules)
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(vikit_common REQUIRED)
 
-# Add plain cmake packages 
-FIND_PACKAGE(OpenCV REQUIRED)
-find_package(Eigen3 REQUIRED)
-FIND_PACKAGE(Sophus REQUIRED)
+add_library(${PROJECT_NAME} INTERFACE)
+target_include_directories(${PROJECT_NAME} INTERFACE
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+target_link_libraries(${PROJECT_NAME} INTERFACE
+  rclcpp::rclcpp
+  vikit_common::vikit_common)
 
-# Include dirs
-INCLUDE_DIRECTORIES(
-  include
-  ${EIGEN3_INCLUDE_DIRS}
-  ${OpenCV_INCLUDE_DIRS}
-  ${Sophus_INCLUDE_DIRS}
-  ${catkin_INCLUDE_DIRS}
-)
+install(FILES include/vikit/camera_loader.h include/vikit/params_helper.h
+  DESTINATION include/vikit)
+install(TARGETS ${PROJECT_NAME} EXPORT export_${PROJECT_NAME})
 
-# Describe catkin Project
-catkin_package(
-    DEPENDS EIGEN3 OpenCV Sophus vikit_common
-    CATKIN_DEPENDS roscpp visualization_msgs tf 
-    INCLUDE_DIRS include
-    LIBRARIES ${PROJECT_NAME}
-)
-
-# Set Sourcefiles
-LIST(APPEND SOURCEFILES 
-  src/output_helper.cpp
-)
-
-# Create vikit library
-ADD_LIBRARY(${PROJECT_NAME} SHARED ${SOURCEFILES})
-TARGET_LINK_LIBRARIES(
-  ${PROJECT_NAME}
-  ${OpenCV_LIBS}
-  ${Sophus_LIBRARIES}
-  ${catkin_LIBRARIES})
+ament_export_targets(export_${PROJECT_NAME})
+ament_export_include_directories(include)
+ament_export_dependencies(rclcpp vikit_common)
+ament_package()

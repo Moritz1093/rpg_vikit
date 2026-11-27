@@ -16,7 +16,9 @@
 #define ROS_PARAMS_HELPER_H_
 
 #include <algorithm>
+#include <sstream>
 #include <string>
+#include <vector>
 #include <rclcpp/rclcpp.hpp>
 
 namespace vk {
@@ -64,6 +66,51 @@ inline bool convert<int>(const rclcpp::Parameter& p, int& v)
   return false;
 }
 
+// lists: in ROS2 YAML, [1, 0, 0] is an integer array; like ros::param, accept it as double list
+template<>
+inline bool convert<std::vector<double>>(const rclcpp::Parameter& p, std::vector<double>& v)
+{
+  if(p.get_type() == rclcpp::ParameterType::PARAMETER_DOUBLE_ARRAY) { v = p.as_double_array(); return true; }
+  if(p.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER_ARRAY)
+  {
+    const auto a = p.as_integer_array();
+    v.assign(a.begin(), a.end());
+    return true;
+  }
+  return false;
+}
+
+template<>
+inline bool convert<std::vector<int>>(const rclcpp::Parameter& p, std::vector<int>& v)
+{
+  if(p.get_type() == rclcpp::ParameterType::PARAMETER_INTEGER_ARRAY)
+  {
+    const auto a = p.as_integer_array();
+    v.assign(a.begin(), a.end());
+    return true;
+  }
+  return false;
+}
+
+// text for log messages (lists printed as [a, b, ...])
+template<typename T>
+std::string str(const T& v)
+{
+  std::ostringstream ss;
+  ss << v;
+  return ss.str();
+}
+
+template<typename T>
+std::string str(const std::vector<T>& v)
+{
+  std::ostringstream ss;
+  ss << "[";
+  for(size_t i = 0; i < v.size(); ++i) ss << (i ? ", " : "") << v[i];
+  ss << "]";
+  return ss.str();
+}
+
 } // namespace params_detail
 
 inline
@@ -81,11 +128,11 @@ T getParam(const rclcpp::Node::SharedPtr& node, const std::string& name, const T
   T v;
   if(params_detail::lookup(node, n, p) && params_detail::convert(p, v))
   {
-    RCLCPP_INFO_STREAM(node->get_logger(), "Found parameter: " << n << ", value: " << v);
+    RCLCPP_INFO_STREAM(node->get_logger(), "Found parameter: " << n << ", value: " << params_detail::str(v));
     return v;
   }
   else
-    RCLCPP_WARN_STREAM(node->get_logger(), "Cannot find value for parameter: " << n << ", assigning default: " << defaultValue);
+    RCLCPP_WARN_STREAM(node->get_logger(), "Cannot find value for parameter: " << n << ", assigning default: " << params_detail::str(defaultValue));
   return defaultValue;
 }
 
@@ -97,7 +144,7 @@ T getParam(const rclcpp::Node::SharedPtr& node, const std::string& name)
   T v;
   if(params_detail::lookup(node, n, p) && params_detail::convert(p, v))
   {
-    RCLCPP_INFO_STREAM(node->get_logger(), "Found parameter: " << n << ", value: " << v);
+    RCLCPP_INFO_STREAM(node->get_logger(), "Found parameter: " << n << ", value: " << params_detail::str(v));
     return v;
   }
   // ROS1 version retried 5 times and then returned T(); parameters in ROS2 are

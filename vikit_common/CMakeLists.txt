@@ -53,6 +53,10 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 TARGET_LINK_LIBRARIES(${PROJECT_NAME}
   ${OpenCV_LIBS}
   ${Sophus_LIBRARIES})
+# Eigen 3.4 + -march=native (AVX): Eigen would align heap memory to 32 bytes with its own scheme, which is
+# incompatible with memory that PCL, Sophus and OpenCV (built without AVX) allocate with plain malloc.
+# Use 16 bytes and plain malloc/free everywhere (PUBLIC: users of vikit get the same Eigen setup).
+target_compile_definitions(${PROJECT_NAME} PUBLIC EIGEN_MAX_ALIGN_BYTES=16 EIGEN_MALLOC_ALREADY_ALIGNED=1)
 
 # Tests
 ADD_EXECUTABLE(test_vk_common_camera test/test_camera.cpp)
